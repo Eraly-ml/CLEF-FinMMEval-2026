@@ -1,0 +1,80 @@
+# CLEF 2026 FinMMEval - QLoRA Fine-tuning Configuration
+# Based on Regulations Challenge 2025 Winners
+
+defaults:
+  - _self_
+
+# Model Configuration
+model:
+  name: "Qwen/Qwen2.5-7B-Instruct"
+  max_seq_length: 2048
+  use_cache: false
+
+# Quantization (QLoRA with NF4)
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_compute_dtype: "bfloat16"
+  bnb_4bit_use_double_quant: true
+
+# LoRA Configuration
+lora:
+  r: 32
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+# Training Configuration
+training:
+  output_dir: "./outputs"
+  num_train_epochs: 10
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8  # Effective batch size = 8
+  learning_rate: 2e-4
+  lr_scheduler_type: "linear"
+  warmup_ratio: 0.03
+  bf16: true
+  fp16: false
+  logging_steps: 10
+  save_strategy: "epoch"
+  evaluation_strategy: "epoch"
+  save_total_limit: 3
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+  gradient_checkpointing: true
+  optim: "paged_adamw_32bit"
+  max_grad_norm: 0.3
+  seed: 42
+
+# Data Configuration
+data:
+  train_path: null  # Set via CLI or override
+  eval_path: null   # Set via CLI or override
+  max_samples: null  # Optional: limit samples for debugging
+  text_column: "text"
+
+# Weights & Biases
+wandb:
+  project: "clef-finmmeval-2026"
+  entity: null  # Set your W&B entity
+  run_name: null  # Auto-generated if null
+  log_model: false
+  tags:
+    - "qwen2.5-7b"
+    - "qlora"
+    - "finmmeval"
+
+# Hydra Configuration
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}
